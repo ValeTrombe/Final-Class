@@ -153,12 +153,41 @@ public class DungeonGenerator : MonoBehaviour
             }
         }
 
-        Shuffle(visitedCells);
-
-        // Separar reglas
         List<Rule> obligatoryRooms = new List<Rule>();
         List<Rule> optionalRooms = new List<Rule>();
         Rule finalRoomRule = null;
+
+        if (finalRoomRule != null)
+        {
+            Vector2Int firstPos = visitedCells[0];
+            int finalIndex = -1;
+
+            for (int i = 1; i < visitedCells.Count; i++)
+            {
+                Vector2Int pos = visitedCells[i];
+
+                int distance =
+                    Mathf.Abs(pos.x - firstPos.x) +
+                    Mathf.Abs(pos.y - firstPos.y);
+
+                if (distance > 1)
+                {
+                    finalIndex = i;
+                    break;
+                }
+            }
+
+            if (finalIndex == -1)
+            {
+                Debug.LogError("No hay espacio para colocar la habitación final lejos del tutorial.");
+                return;
+            }
+
+            // Mover la posición elegida al final de la lista
+            Vector2Int temp = visitedCells[finalIndex];
+            visitedCells[finalIndex] = visitedCells[visitedCells.Count - 1];
+            visitedCells[visitedCells.Count - 1] = temp;
+        }
 
         foreach (var rule in rooms)
         {
@@ -167,7 +196,9 @@ public class DungeonGenerator : MonoBehaviour
             else optionalRooms.Add(rule);
         }
 
-        if (obligatoryRooms.Count > visitedCells.Count)
+        int availableCells = visitedCells.Count - (finalRoomRule != null ? 1 : 0);
+
+        if (obligatoryRooms.Count > availableCells)
         {
             Debug.LogError("No hay suficientes celdas para los cuartos obligatorios.");
             return;
